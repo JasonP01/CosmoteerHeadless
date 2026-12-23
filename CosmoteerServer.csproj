@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" GeneratePathProperty="true" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
     <Publicize Include="Cosmoteer" IncludeCompilerGeneratedMembers="false" />
     <Publicize Include="HalflingCore" IncludeCompilerGeneratedMembers="false" />
@@ -25,8 +25,12 @@
   <!-- dist\CosmoteerServer.zip is the file to upload to a GitHub release. -->
   <Target Name="Package" AfterTargets="Build">
     <RemoveDir Directories="$(ReleaseFiles)" />
-    <Copy SourceFiles="$(TargetPath);mod.rules" DestinationFolder="dist\CosmoteerServer" />
-    <Copy SourceFiles="$(TargetPath);mod.rules" DestinationFolder="$(ReleaseFiles)\CosmoteerServer" />
+    <ItemGroup>
+      <ServerFile Include="$(TargetPath);mod.rules;$(PkgLib_Harmony)\lib\net10.0\0Harmony.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ServerFile)" DestinationFolder="dist\CosmoteerServer" />
+    <Copy SourceFiles="@(ServerFile)" DestinationFolder="$(ReleaseFiles)\CosmoteerServer" />
+    <Copy SourceFiles="$(PkgLib_Harmony)\LICENSE" DestinationFiles="$(ReleaseFiles)\CosmoteerServer\0Harmony-LICENSE.txt" />
     <Copy SourceFiles="install.bat;install.ps1;run-server.bat;run-server.ps1" DestinationFolder="$(ReleaseFiles)" />
     <ZipDirectory SourceDirectory="$(ReleaseFiles)" DestinationFile="dist\CosmoteerServer.zip" Overwrite="true" />
   </Target>

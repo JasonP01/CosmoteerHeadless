@@ -17,8 +17,8 @@ internal static class HiddenWindow
     private static readonly bool Hidden = Environment.GetCommandLineArgs().Contains("--headless");
     private static long _nextDraw;
 
-    // Called by the loader before GameApp.Main; GameLoadInitializer runs after the window already exists.
-    private static void AssemblyLoadInitializer()
+    // Has to run before the game's Main, which creates the window.
+    public static void Install()
     {
         if (!Hidden) return;
         var harmony = new Harmony("pt.cosmoteer_server.window");

@@ -30,7 +30,7 @@ Players on the normal game and the server stayed in sync in every test.
 ## Install
 
 1. Download `CosmoteerServer.zip` from the [latest release](../../releases/latest) and extract it into the folder where the server should live.
-2. Run `install.bat`. It finds Cosmoteer in your Steam libraries or asks where it is, makes a separate copy for the server (about 2 GB), then downloads [CosmoteerLoader](https://github.com/millfreedom/CosmoteerLoader).
+2. Run `install.bat`. It finds Cosmoteer in your Steam libraries or asks where it is, then makes a separate copy for the server (about 2 GB).
 3. Run `run-server.bat`. If Windows Firewall asks, allow it, or nobody else can join.
 
 The first start builds a cache and can take several minutes. The server has no game window, only the console. To see the game too, start it with the window; everything else works the same:
@@ -39,7 +39,7 @@ The first start builds a cache and can take several minutes. The server has no g
 .\run-server.bat -ShowWindow
 ```
 
-To update the server, stop it and run `install.bat` again. After a Cosmoteer update, refresh the server's copy of the game too:
+To update the server, stop it and run `install.bat` again. Coming from v0.2 or older, Windows Firewall asks once more, because the server now starts the game directly. After a Cosmoteer update, refresh the server's copy of the game too:
 
 ```powershell
 .\install.bat -Game "C:\path\to\Cosmoteer"
@@ -72,11 +72,12 @@ To make a player an admin, have them type `!claim <code>` in the game chat, with
 - In career, everyone shares Player 1 with the host.
 - The server runs its own copy of the game in `Cosmoteer`, and keeps saves, settings and logs in `CosmoteerData`. Your normal game and saves are left alone.
 - The server uses UDP ports 35862 and 35863.
-- The launcher approves the server's own DLL in CosmoteerLoader for you, so you won't see its approval prompt.
+- It doesn't need a mod loader. .NET loads the server's DLL into its copy of the game at startup, and no game files are changed.
+- Normal mods work on the server. Mods that bring their own DLL don't, because those need a mod loader.
 
 ## Build
 
-Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release.
+Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
 
 The files in `Optimisations` are also available as a separate mod for players, [Cosmoteer Optimisations](https://github.com/JasonP01/CosmoteerOptimisations). To shrink a big campaign save, there's [Cosmoteer Save Trimmer](https://github.com/JasonP01/CosmoteerSaveTrimmer). The server doesn't need either of them.
 

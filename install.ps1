@@ -1,6 +1,5 @@
 param(
-    [string]$Game,
-    [string]$LoaderTag
+    [string]$Game
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,11 +9,10 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # "owner/name" of the repo whose latest release holds CosmoteerServer.zip. Empty uses the copy next to this script.
 $ServerRepo = "JasonP01/CosmoteerHeadless"
-$LoaderRepo = "millfreedom/CosmoteerLoader"
 
 $Root = $PSScriptRoot
 $ConfigFile = "$Root\config.xml"
-$Config = @{ LoaderVersion = ""; ServerVersion = "" }
+$Config = @{ ServerVersion = "" }
 $ServerGame = "$Root\Cosmoteer"
 
 function Read-Config {
@@ -28,9 +26,8 @@ function Save-Config {
     [IO.File]::WriteAllText($ConfigFile, "<Project>`r`n  <PropertyGroup>`r`n$($lines -join "`r`n")`r`n  </PropertyGroup>`r`n</Project>`r`n")
 }
 
-function Get-Release($repo, $tag) {
-    $which = if ($tag) { "tags/$tag" } else { "latest" }
-    Invoke-RestMethod "https://api.github.com/repos/$repo/releases/$which"
+function Get-Release($repo) {
+    Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
 }
 
 # Downloads a release zip, checks it against GitHub's SHA256 and returns the folder it was extracted to.
@@ -66,26 +63,18 @@ function Switch-Folder($new, $target) {
     if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
 }
 
-function Install-Loader {
-    $installed = Test-Path -LiteralPath "$Root\Loader\CosmoteerLoader.exe"
-    try { $release = Get-Release $LoaderRepo $LoaderTag }
-    catch {
-        if (!$installed) { throw "Couldn't reach GitHub to get CosmoteerLoader: $_" }
-        Write-Warning "Couldn't check for a newer CosmoteerLoader, keeping $($Config.LoaderVersion)."
-        return
+# Up to v0.2 the server ran through CosmoteerLoader, with its mod inside the game copy.
+function Remove-OldFiles($mod) {
+    if (!(Test-Path -LiteralPath "$mod\0Harmony.dll")) { return }
+    foreach ($old in "$Root\Loader", "$ServerGame\Standard Mods\CosmoteerServer") {
+        if (!(Test-Path -LiteralPath "$old\CosmoteerLoader.exe") -and !(Test-Path -LiteralPath "$old\CosmoteerServer.dll")) { continue }
+        try {
+            # Fails without removing anything if an old server is still running from there.
+            [IO.Directory]::Move($old, "$old.old")
+            Remove-Item -LiteralPath "$old.old" -Recurse -Force
+        }
+        catch { Write-Warning "$old isn't needed any more, but couldn't be removed: $_" }
     }
-    if ($installed -and $Config.LoaderVersion -eq $release.tag_name) {
-        Write-Host "CosmoteerLoader $($release.tag_name) is up to date."
-        return
-    }
-
-    # ARM64 Windows needs this one too: the game is x64, so the ARM64 loader refuses to host it.
-    $files = Expand-Asset $release "CosmoteerLoader-win-x64.zip"
-    $exe = Get-ChildItem -LiteralPath $files -Recurse -Filter CosmoteerLoader.exe | Select-Object -First 1
-    if (!$exe) { throw "CosmoteerLoader.exe isn't in the downloaded zip." }
-    Switch-Folder $exe.DirectoryName "$Root\Loader"
-    $Config.LoaderVersion = $release.tag_name
-    Save-Config
 }
 
 function Install-Server {
@@ -199,8 +188,8 @@ function Test-GameVersion($mod) {
 try {
     Read-Config
     Install-Game
-    Install-Loader
     $mod = Install-Server
+    Remove-OldFiles $mod
     Test-GameVersion $mod
     New-Item -ItemType Directory -Force "$Root\CosmoteerData" | Out-Null
 

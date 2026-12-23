@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The server's game copy, made by install.bat. -->
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProjectDirectory)\Cosmoteer</GameDir>
+    <ReleaseFiles>$(MSBuildProjectDirectory)\obj\package</ReleaseFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" />
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+    <Publicize Include="Cosmoteer" IncludeCompilerGeneratedMembers="false" />
+    <Publicize Include="HalflingCore" IncludeCompilerGeneratedMembers="false" />
+    <Reference Include="Cosmoteer" HintPath="$(GameDir)\Bin\Cosmoteer.dll" Private="false" />
+    <Reference Include="HalflingCore" HintPath="$(GameDir)\Bin\HalflingCore.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameDir)\Bin\Cosmoteer.dll')" Text="Cosmoteer not found. Run install.bat once, or build with -p:GameDir=&lt;game folder&gt;." />
+  </Target>
+
+  <!-- dist\CosmoteerServer.zip is the file to upload to a GitHub release. -->
+  <Target Name="Package" AfterTargets="Build">
+    <RemoveDir Directories="$(ReleaseFiles)" />
+    <Copy SourceFiles="$(TargetPath);mod.rules" DestinationFolder="dist\CosmoteerServer" />
+    <Copy SourceFiles="$(TargetPath);mod.rules" DestinationFolder="$(ReleaseFiles)\CosmoteerServer" />
+    <Copy SourceFiles="install.bat;install.ps1;run-server.bat;run-server.ps1" DestinationFolder="$(ReleaseFiles)" />
+    <ZipDirectory SourceDirectory="$(ReleaseFiles)" DestinationFile="dist\CosmoteerServer.zip" Overwrite="true" />
+  </Target>
+</Project>

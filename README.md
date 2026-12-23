@@ -29,23 +29,80 @@ Players on the normal game and the server stayed in sync in every test.
 
 ## Install
 
-1. Download `CosmoteerServer.zip` from the [latest release](../../releases/latest) and extract it into the folder where the server should live.
-2. Run `install.bat`. It finds Cosmoteer in your Steam libraries or asks where it is, then makes a separate copy for the server (about 2 GB).
-3. Run `run-server.bat`. If Windows Firewall asks, allow it, or nobody else can join.
+You need 64-bit Windows 10 or 11, Cosmoteer 0.30.4c and about 3 GB of free space. You don't need .NET or a mod loader.
 
-The first start builds a cache and can take several minutes. The server has no game window, only the console. To see the game too, start it with the window; everything else works the same:
+1. Download `CosmoteerServer.zip` from the [latest release](../../releases/latest).
+2. Right-click the zip, choose **Extract All…** and pick a new folder for the server, such as `C:\CosmoteerServer`. Don't use your Cosmoteer folder.
+3. Open that folder and double-click `install.bat`. If Windows shows a blue "Windows protected your PC" window, click **More info → Run anyway**.
+4. It shows where it found Cosmoteer. Press Enter to use that, or paste the path of your game folder. It then makes a separate copy of the game for the server (about 2 GB).
+5. When it says `Installed in …`, press any key to close it.
+
+## Start the server
+
+1. Double-click `run-server.bat`. If Windows Firewall asks, click **Allow**, or nobody else can join.
+2. Wait for `LAN lobby open`. The first start builds a cache and can take 5 minutes or more; later ones take about half a minute.
+3. Join it from the game (see below) and set your player to ready.
+4. Type `play` in the server's console window and press Enter.
+5. When you're done, type `stop`. It saves and closes the server. Closing the window yourself skips the save.
+
+The server has no game window, only the console.
+
+### The same from PowerShell
+
+Install and start:
 
 ```powershell
-.\run-server.bat -ShowWindow
+cd "C:\CosmoteerServer"
+.\install.bat
+.\run-server.bat
 ```
 
-To update the server, stop it and run `install.bat` again. Coming from v0.2 or older, Windows Firewall asks once more, because the server now starts the game directly. After a Cosmoteer update, refresh the server's copy of the game too:
+| Command | What it does |
+| --- | --- |
+| `.\install.bat` | Install or update the server |
+| `.\install.bat -Game "C:\path\to\Cosmoteer"` | Same, with the game folder given; also refreshes the server's copy of the game |
+| `.\run-server.bat` | Start the server |
+| `.\run-server.bat -ShowWindow` | Start it with the game window visible too |
 
-```powershell
-.\install.bat -Game "C:\path\to\Cosmoteer"
-```
+## Join the server
 
-## Use
+Players use the normal game and don't install anything. Start the server before opening **MULTIPLAYER** in a game on the same PC, or the server can't use its usual port.
+
+- **Same PC or same network:** choose **MULTIPLAYER → L.A.N.**, pick the server's game and join. If it isn't listed, use **Connect via I.P.** with the server PC's local address, which `ipconfig` shows as "IPv4 Address".
+- **Over the internet:** in the router of the server's network, forward **UDP port 35862** to the server PC. Players then choose **MULTIPLAYER → Connect via I.P.** and enter that network's public IP address.
+
+## Use an existing save
+
+1. In your normal game's save folder, `%USERPROFILE%\Saved Games\Cosmoteer\<number>\Saved Games`, copy the `.savedgame` file.
+2. Paste it into `CosmoteerData\Saved Games` in the server's folder.
+3. In the server's lobby, type `listsaves`, then `loadsave <number>`. Once everyone is ready, type `play`.
+
+## Use mods
+
+Every player needs the same gameplay mods as the server. Mods that bring their own DLL don't work on the server.
+
+1. Start the server once, then `stop` it.
+2. Copy each mod's folder into `CosmoteerData\Mods`. Steam Workshop mods are in `steamapps\workshop\content\799600` in your Steam library.
+3. Open `CosmoteerData\settings.rules` in Notepad, find `EnabledMods` and list the folder names:
+
+   ```text
+   EnabledMods
+   [
+       Mods/first_mod
+       Mods/2886141879
+   ]
+   ```
+
+4. Start the server again.
+
+## Update
+
+Type `stop` in the server, then run `install.bat` again. Your saves and settings stay.
+
+- **After a Cosmoteer update**, wait for a server release that supports it, then run `.\install.bat -Game "C:\path\to\Cosmoteer"` so the server's copy of the game is updated too.
+- **Coming from v0.2 or older**, Windows Firewall asks once more, because the server now starts the game directly. Run `install.bat` a second time to remove the old loader files.
+
+## Commands
 
 Type commands in the console, or in the game chat with a `!` in front. `help` lists the ones you can use right now.
 
@@ -63,8 +120,6 @@ Type commands in the console, or in the game chat with a `!` in front. `help` li
 | `restartgame` | Save and restart the server |
 | `stop` | Save and exit (console only) |
 
-Stop the server with `stop`. Closing the console window skips the save.
-
 To make a player an admin, have them type `!claim <code>` in the game chat, with the admin code shown in the console. Each code works once. After that, any admin can add others with `!admin <player name>`. Admins are cleared when they leave or the server restarts.
 
 ## Good to know
@@ -73,7 +128,6 @@ To make a player an admin, have them type `!claim <code>` in the game chat, with
 - The server runs its own copy of the game in `Cosmoteer`, and keeps saves, settings and logs in `CosmoteerData`. Your normal game and saves are left alone.
 - The server uses UDP ports 35862 and 35863.
 - It doesn't need a mod loader. .NET loads the server's DLL into its copy of the game at startup, and no game files are changed.
-- Normal mods work on the server. Mods that bring their own DLL don't, because those need a mod loader.
 
 ## Build
 

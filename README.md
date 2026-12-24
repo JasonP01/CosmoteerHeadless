@@ -140,7 +140,7 @@ To make a player an admin, have them type `!claim <code>` in the game chat, with
 
 ## Build
 
-Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. Build releases against 0.30.3d (`dotnet build -c Release -p:GameDir="C:\path\to\0.30.3d"`): that gives a .NET 9 DLL, which runs on all supported versions. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
+Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. GitHub builds and publishes the releases by itself when a version tag is pushed. Releases are built against 0.30.3d (`dotnet build -c Release -p:GameDir="C:\path\to\0.30.3d"`): that gives a .NET 9 DLL, which runs on all supported versions. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
 
 The files in `Optimisations` are also available as a separate mod for players, [Cosmoteer Optimisations](https://github.com/JasonP01/CosmoteerOptimisations), which comes with [Cosmoteer Loader](https://github.com/JasonP01/CosmoteerLoader). To shrink a big campaign save, there's [Cosmoteer Save Trimmer](https://github.com/JasonP01/CosmoteerSaveTrimmer). The server doesn't need any of them.
 

@@ -1,0 +1,63 @@
+# Builds every push. Pushing a tag like v1.2 also publishes a release, with the tag's message as its notes:
+#   git tag -a v1.2 -F notes.md
+#   git push origin v1.2
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Pull requests from forks can't get the game files.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Cosmoteer 0.30.3d without its code, only what the compiler needs. The repo is private.
+      - uses: actions/checkout@v7
+        with:
+          repository: JasonP01/CosmoteerSources
+          token: ${{ secrets.COSMOTEER_SOURCE }}
+          path: game
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet build -c Release "-p:GameDir=${{ github.workspace }}\game"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist/CosmoteerServer.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+
+      - run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" dist/CosmoteerServer.zip --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

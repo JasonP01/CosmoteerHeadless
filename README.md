@@ -36,8 +36,9 @@ You need 64-bit Windows 10 or 11, one of the Cosmoteer versions above and about 
 1. Download `CosmoteerServer.zip` from the [latest release](../../releases/latest).
 2. Right-click the zip, choose **Extract All…** and pick a new folder for the server, such as `C:\CosmoteerServer`. Don't use your Cosmoteer folder.
 3. Open that folder and double-click `install.bat`. If Windows shows a blue "Windows protected your PC" window, click **More info → Run anyway**.
-4. It finds Cosmoteer through Steam by itself. If it can't, paste the path of the game's `Bin` folder when it asks. It then makes a separate copy of the game for the server (about 2 GB).
-5. When it says `Installed in …`, press any key to close it.
+It shows that due to the file being unsigned, signing it costs money and this is a free project
+5. It finds Cosmoteer through Steam by itself. If it can't, paste the path of the game's `Bin` folder when it asks. It then makes a separate copy of the game for the server (about 2 GB). Usually located at `"C:\Program Files (x86)\Steam\steamapps\common\Cosmoteer\Bin"`
+6. When it says `Installed in …`, press any key to close it.
 
 ## Start the server
 

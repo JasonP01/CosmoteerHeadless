@@ -2,7 +2,7 @@
 
 Runs Cosmoteer as a campaign co-op server on Windows. It opens a LAN lobby on start and is controlled from its console window or the game chat. Players don't need to install anything.
 
-Works with Cosmoteer **0.30.5a**, **0.30.4c** and **0.30.3d**. Everyone in a round needs the same version. You need your own copy of the game; no game files are included here.
+Tested and working with Cosmoteer **0.30.5a**, **0.30.4c** and **0.30.3d**. Everyone in a round needs the same version. You need your own copy of the game; no game files are included here.
 
 ## Why use it
 
@@ -67,7 +67,7 @@ cd "C:\CosmoteerServer"
 
 ## Join the server
 
-Players use the normal game and don't install anything. Start the server before opening **MULTIPLAYER** in a game on the same PC, or the server can't use its usual port.
+Players use the normal game and don't install anything. If they want smoother battles and saves on their own PC, they can add [Cosmoteer Loader](https://github.com/JasonP01/CosmoteerLoader), which brings the optimisations mod with it. Start the server before opening **MULTIPLAYER** in a game on the same PC, or the server can't use its usual port.
 
 - **Same PC or same network:** choose **MULTIPLAYER → L.A.N.**, pick the server's game and join. If it isn't listed, use **Connect via I.P.** with the server PC's local address, which `ipconfig` shows as "IPv4 Address".
 - **Over the internet:** in the router of the server's network, forward **UDP port 35862** to the server PC. Players then choose **MULTIPLAYER → Connect via I.P.** and enter that network's public IP address.
@@ -139,6 +139,6 @@ To make a player an admin, have them type `!claim <code>` in the game chat, with
 
 Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. Build releases against 0.30.3d (`dotnet build -c Release -p:GameDir="C:\path\to\0.30.3d"`): that gives a .NET 9 DLL, which runs on all supported versions. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
 
-The files in `Optimisations` are also available as a separate mod for players, [Cosmoteer Optimisations](https://github.com/JasonP01/CosmoteerOptimisations). To shrink a big campaign save, there's [Cosmoteer Save Trimmer](https://github.com/JasonP01/CosmoteerSaveTrimmer). The server doesn't need either of them.
+The files in `Optimisations` are also available as a separate mod for players, [Cosmoteer Optimisations](https://github.com/JasonP01/CosmoteerOptimisations), which comes with [Cosmoteer Loader](https://github.com/JasonP01/CosmoteerLoader). To shrink a big campaign save, there's [Cosmoteer Save Trimmer](https://github.com/JasonP01/CosmoteerSaveTrimmer). The server doesn't need any of them.
 
 This is an unofficial project and isn't affiliated with Walternate Realities.

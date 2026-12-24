@@ -2,6 +2,7 @@
   <PropertyGroup>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The server's game copy, made by install.bat. -->
     <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProjectDirectory)\Cosmoteer</GameDir>

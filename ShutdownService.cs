@@ -2,11 +2,13 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cosmoteer;
 using Cosmoteer.Game;
 using Cosmoteer.Game.Multiplayer;
+using Cosmoteer.Modes;
 using Halfling;
 using Halfling.Logging;
 
@@ -157,11 +159,21 @@ internal static class ShutdownService
         App.Director.Exit();
     }
 
+    // Missing in 0.30.3.
+    private static readonly MethodInfo? IsIronman = typeof(GameModeManager).GetProperty("IsIronmanModeEnabled")?.GetMethod;
+    private static readonly MethodInfo? SaveIronman = typeof(GameRoot).GetMethod("TrySaveIfIronmanAsync");
+
     private static async Task<bool> Save(GameRoot game, string name)
     {
         if (!game.Mode.AllowSaveGame) return true;
-        while (game.IsGameSavingBlocked) await App.Clock.UntilElapsed(0.1f);
-        if (game.Mode.IsIronmanModeEnabled) return await game.TrySaveIfIronmanAsync(exitingGame: false);
+        while (game.IsGameSavingBlocked)
+        {
+            await App.Clock.UntilElapsed(0.1f);
+            // A resync replaces the round, and the old one stays blocked for good.
+            if (SessionService.Game is { } current) game = current;
+            else if (SessionService.Setup is not null) return false;
+        }
+        if (IsIronman?.Invoke(game.Mode, null) is true) return await (Task<bool>)SaveIronman!.Invoke(game, [false])!;
 
         var path = Path.Combine(Paths.SavedGamesFolder, name + ".savedgame");
         var saved = await game._saveHandler.TrySaveAsAsync(path, showSavingDialog: true, showErrorDialog: false)

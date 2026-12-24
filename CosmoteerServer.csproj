@@ -9,6 +9,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <GameRuntime>$(GameDir)\Bin\Cosmoteer.runtimeconfig.json</GameRuntime>
     <TargetFramework Condition="Exists('$(GameRuntime)') And $([System.IO.File]::ReadAllText('$(GameRuntime)').Contains('net9.0'))">net9.0-windows</TargetFramework>
+    <!-- Otherwise the game copy in here is used even when GameDir names another one. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Cosmoteer\**;CosmoteerData\**;Loader\**</DefaultItemExcludes>
     <ReleaseFiles>$(MSBuildProjectDirectory)\obj\package</ReleaseFiles>
   </PropertyGroup>
 

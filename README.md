@@ -22,7 +22,7 @@ Players on the normal game and the server stayed in sync in every test.
 
 - **Commands can respond slower with distant players.** During lag spikes they take about half a second, up from a quarter, so that the round doesn't stutter. With three far players it can reach 0.7 seconds.
 - **It needs a decent PC.** Waiting in the lobby, it uses about one CPU core and 2.6 GB of memory, and more in a big round.
-- **Saving a big campaign still stops the round** for a few seconds.
+- **Saving a big campaign still stops the round** for a few seconds, and for up to 10 in the heaviest test.
 - **Big explosions still slow the game down.**
 - **It only supports the game versions above.** After a Cosmoteer update it may not work until there's a new release.
 - **Windows only.**

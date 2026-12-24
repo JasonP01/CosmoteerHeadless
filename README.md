@@ -102,10 +102,10 @@ If the server closes while starting after a Cosmoteer update, a mod may be out o
 
 ## Update
 
-Type `stop` in the server, then run `install.bat` again. Your saves and settings stay.
+Type `stop` in the server, then run `install.bat` again. It looks for a new version first, and if there is one, that version's own installer does the rest. Your saves and settings stay.
 
 - **After a Cosmoteer update**, let Steam finish, then run `install.bat`. If this server supports the new version, it offers to switch the server's copy of the game to it. Saves from an older version still load, but once saved in the newer one they can't go back.
-- **Coming from v0.3 or older**, run `install.bat` twice: the first run gets the new installer, the second one updates the game.
+- **Coming from v0.4 or older**, run `install.bat` twice this one time, because the older installer doesn't switch to the new one by itself.
 - **Coming from v0.2 or older**, Windows Firewall asks once more, because the server now starts the game directly. The second `install.bat` run also removes the old loader files.
 
 ## Commands

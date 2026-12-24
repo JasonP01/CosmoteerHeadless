@@ -1,7 +1,8 @@
 # Installs or updates the server. Started by install.bat. In order, it:
-#   1. downloads the newest server mod from GitHub
-#   2. finds Cosmoteer through Steam, or asks for its Bin folder
-#   3. copies the game into the Cosmoteer folder next to this script, for the server alone
+#   1. looks for a new version on GitHub, and continues with that version's installer if there is one
+#   2. installs the server mod
+#   3. finds Cosmoteer through Steam, or asks for its Bin folder
+#   4. copies the game into the Cosmoteer folder next to this script, for the server alone
 # It only reads your own game and never opens your saves. The steps are at the bottom of this file.
 
 param(
@@ -84,29 +85,50 @@ function Remove-OldFiles($mod) {
     }
 }
 
-function Install-Server {
-    $local = "$Root\dist\CosmoteerServer", "$Root\CosmoteerServer" |
-        Where-Object { Test-Path -LiteralPath "$_\CosmoteerServer.dll" } | Select-Object -First 1
+function Test-ServerRunning {
+    [bool](Get-Process Cosmoteer -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith("$ServerGame\", "OrdinalIgnoreCase") })
+}
 
+function Find-LocalServer {
+    "$Root\dist\CosmoteerServer", "$Root\CosmoteerServer" |
+        Where-Object { Test-Path -LiteralPath "$_\CosmoteerServer.dll" } | Select-Object -First 1
+}
+
+# Downloads the latest release if it isn't installed yet, and returns its version and files.
+function Get-Update($local) {
     # A dist folder means this is the source checkout, where local builds win.
-    if ($ServerRepo -and $local -ne "$Root\dist\CosmoteerServer") {
-        try {
-            $release = Get-Release $ServerRepo
-            if ($local -and $Config.ServerVersion -eq $release.tag_name) {
-                Write-Host "Server mod $($release.tag_name) is up to date."
-                return $local
-            }
-            $files = Expand-Asset $release "CosmoteerServer.zip"
-            Switch-Folder "$files\CosmoteerServer" "$Root\CosmoteerServer"
-            Copy-Item -LiteralPath "$files\install.ps1", "$files\run-server.ps1", "$files\run-server.bat" $Root -Force
-            $Config.ServerVersion = $release.tag_name
-            Save-Config
-            return "$Root\CosmoteerServer"
+    if (!$ServerRepo -or $local -eq "$Root\dist\CosmoteerServer") { return }
+    try {
+        $release = Get-Release $ServerRepo
+        if ($local -and $Config.ServerVersion -eq $release.tag_name) {
+            Write-Host "Server mod $($release.tag_name) is up to date."
+            return
         }
-        catch {
-            if (!$local) { throw }
-            Write-Warning "Couldn't update the server mod, keeping the current one: $_"
-        }
+        @{ Version = $release.tag_name; Files = Expand-Asset $release "CosmoteerServer.zip" }
+    }
+    catch {
+        if (!$local) { throw }
+        Write-Warning "Couldn't get the newest version, keeping the current one: $_"
+    }
+}
+
+# A new version may install differently, so its own installer has to do it. install.bat only starts this script and
+# has to stay as it is: Windows reads a .bat while running it, and would continue in the middle of a new one.
+function Update-Installer($update) {
+    $new = "$($update.Files)\install.ps1"
+    if ([IO.File]::ReadAllText($new) -ceq [IO.File]::ReadAllText("$Root\install.ps1")) { return $false }
+    Write-Host "Updating the installer to $($update.Version)..."
+    Copy-Item -LiteralPath $new $Root -Force
+    $true
+}
+
+function Install-Server($local, $update) {
+    if ($update) {
+        Switch-Folder "$($update.Files)\CosmoteerServer" "$Root\CosmoteerServer"
+        Copy-Item -LiteralPath "$($update.Files)\run-server.ps1", "$($update.Files)\run-server.bat" $Root -Force
+        $Config.ServerVersion = $update.Version
+        Save-Config
+        return "$Root\CosmoteerServer"
     }
     if (!$local) { throw "The CosmoteerServer folder is missing. Extract the whole zip, then run install.bat from there." }
     $local
@@ -205,9 +227,6 @@ function Install-Game($mod) {
     else { $source = Select-Game }
     if ($source -eq $ServerGame) { return }
 
-    if (Get-Process Cosmoteer -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith("$ServerGame\", "OrdinalIgnoreCase") }) {
-        throw "Stop the server, then run the installer again."
-    }
     # The copy gets its real name only once complete, so an interrupted one is resumed instead of used.
     # Cache entries depend on the full path, so the old ones would be useless here.
     Write-Host "Copying the game from $source (about 2 GB)..."
@@ -225,8 +244,15 @@ function Test-GameVersion($mod) {
 }
 
 try {
+    if (Test-ServerRunning) { throw "Stop the server, then run the installer again." }
     Read-Config
-    $mod = Install-Server
+    $local = Find-LocalServer
+    $update = Get-Update $local
+    if ($update -and (Update-Installer $update)) {
+        & "$Root\install.ps1" @PSBoundParameters
+        exit $LASTEXITCODE
+    }
+    $mod = Install-Server $local $update
     Install-Game $mod
     Remove-OldFiles $mod
     Test-GameVersion $mod
@@ -235,6 +261,7 @@ try {
     Write-Host ""
     Write-Host "Installed in $Root" -ForegroundColor Green
     Write-Host "Start the server with run-server.bat. If Windows Firewall asks, allow it, or nobody else can join."
+    exit 0
 }
 catch {
     Write-Host "Install failed: $_" -ForegroundColor Red

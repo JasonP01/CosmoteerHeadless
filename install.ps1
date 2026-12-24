@@ -211,7 +211,7 @@ function Install-Game($mod) {
     # The copy gets its real name only once complete, so an interrupted one is resumed instead of used.
     # Cache entries depend on the full path, so the old ones would be useless here.
     Write-Host "Copying the game from $source (about 2 GB)..."
-    robocopy $source "$ServerGame.part" /MIR /MT:8 /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD $Root "$source\Caches" "$source\Standard Mods\CosmoteerServer" "$source\Standard Mods\Campaign Server" | Out-Null
+    robocopy $source "$ServerGame.part" /MIR /MT:8 /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD $Root "$source\Caches" "$source\Standard Mods\CosmoteerServer" "$source\Standard Mods\Campaign Server" /XF Cosmoteer.runtimeconfig.dev.json | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Couldn't copy the game (robocopy error $LASTEXITCODE). Check the free disk space." }
     Switch-Folder "$ServerGame.part" $ServerGame
 }

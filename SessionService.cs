@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Cosmoteer;
 using Cosmoteer.Game;
 using Cosmoteer.Game.Multiplayer;
 using Cosmoteer.Gui.Multiplayer;
@@ -82,6 +83,8 @@ internal static class SessionService
         if (Setup is not { } setup) return;
         if (setup._startBtn is { SelfActive: true, SelfInputActive: true })
             setup.OnStartClicked(null, EventArgs.Empty);
+        else if (!setup._playersByID[GameApp.Messenger.UniqueID].CanReady)
+            reply("Pick a starting ship first with !settings ship <name>, or load a save.");
         else
             reply("Not everyone is ready.");
     }

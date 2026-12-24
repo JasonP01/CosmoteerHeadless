@@ -31,7 +31,7 @@ internal static partial class CommandService
             ChatService.Say(text);
         }),
         ["listsaves"] = new("!listsaves", false, (s, _) => SaveService.List(s.Reply)),
-        ["loadsave"] = new("!loadsave <number>", true, (s, a) => SaveService.Load(s.Reply, a.FirstOrDefault())),
+        ["loadsave"] = new("!loadsave <number>", true, (s, a) => SaveService.Load(s.Reply, a.FirstOrDefault(), a.ElementAtOrDefault(1) == "force")),
         ["settings"] = new("!settings [key] [value]", false, SettingsService.Run, Blocked: InLobby),
         ["lobby"] = new("!lobby", true, (s, _) => SessionService.Lobby(s.Reply), Blocked: InGame),
         ["play"] = new("!play", true, (s, _) => SessionService.Play(s.Reply), Blocked: InLobby),

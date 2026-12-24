@@ -33,10 +33,17 @@ internal static class SaveService
             .ToArray()
         : [];
 
-    public static void Load(Action<string> reply, string? number)
+    public static void Load(Action<string> reply, string? number, bool force)
     {
-        if (int.TryParse(number, out var i) && _listed.ElementAtOrDefault(i - 1) is { } path) SessionService.Load(reply, path);
-        else reply("Run !listsaves, then !loadsave <number>.");
+        if (!int.TryParse(number, out var i) || _listed.ElementAtOrDefault(i - 1) is not { } path)
+        {
+            reply("Run !listsaves, then !loadsave <number>.");
+            return;
+        }
+        // Loading something that only a missing mod has can crash the server.
+        var missing = GameRoot.GetHeaderInfo(path).Mods?.Where(m => !m.IsLoaded).Select(m => m.Name).ToArray() ?? [];
+        if (missing.Length > 0 && !force) reply($"That save uses mods this server doesn't have: {string.Join(", ", missing)}. Add them, or use !loadsave {i} force to try anyway.");
+        else SessionService.Load(reply, path);
     }
 
     private static bool IsCareer(string path)

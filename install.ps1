@@ -1,4 +1,11 @@
+# Installs or updates the server. Started by install.bat. In order, it:
+#   1. downloads the newest server mod from GitHub
+#   2. finds Cosmoteer through Steam, or asks for its Bin folder
+#   3. copies the game into the Cosmoteer folder next to this script, for the server alone
+# It only reads your own game and never opens your saves. The steps are at the bottom of this file.
+
 param(
+    # Use this game folder instead of looking in Steam: install.bat -Game "D:\Games\Cosmoteer"
     [string]$Game
 )
 
@@ -114,6 +121,17 @@ function Resolve-Game($path) {
     }
 }
 
+function Get-GameVersion($folder) {
+    $dll = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$folder\Bin\Cosmoteer.dll"))
+    [regex]::Match($dll, '((?:[0-9a-z.]\0){5,12})_\0s\0t\0e\0a\0m\0').Groups[1].Value.Replace("`0", "")
+}
+
+function Get-SupportedVersions($mod) {
+    $list = [regex]::Match((Get-Content -LiteralPath "$mod\mod.rules" -Raw), 'CompatibleGameVersions\s*=\s*\[([^\]]*)\]').Groups[1].Value
+    [regex]::Matches($list, '[^",\s]+').Value
+}
+
+# Steam lists its library folders in one file, and has a small file per installed game (Cosmoteer is number 799600).
 function Find-SteamGame {
     $steam = (Get-ItemProperty "HKCU:\Software\Valve\Steam" -ErrorAction SilentlyContinue).SteamPath
     foreach ($base in @($steam, "${env:ProgramFiles(x86)}\Steam") | Where-Object { $_ }) {
@@ -124,71 +142,92 @@ function Find-SteamGame {
                 ForEach-Object { $_.Groups[1].Value.Replace("\\", "\") }
         }
         foreach ($library in $libraries) {
-            $found = Resolve-Game "$library\steamapps\common\Cosmoteer".Replace("/", "\")
+            $manifest = "$library\steamapps\appmanifest_799600.acf"
+            if (!(Test-Path -LiteralPath $manifest)) { continue }
+            $text = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8
+            $state = [int][regex]::Match($text, '"StateFlags"\s+"(\d+)"').Groups[1].Value
+            # 4 is installed; 0x700 covers an update that is running, paused or started.
+            if (!($state -band 4) -or ($state -band 0x700)) { throw "Steam is still installing or updating Cosmoteer. Let it finish, then run this again." }
+            $folder = [regex]::Match($text, '"installdir"\s+"([^"]+)"').Groups[1].Value
+            $found = Resolve-Game "$library\steamapps\common\$folder".Replace("/", "\")
             if ($found) { return $found }
         }
     }
 }
 
 function Select-Game {
-    if ($Game) {
-        $found = Resolve-Game $Game
-        if (!$found) { throw "No Cosmoteer installation at $Game." }
+    $found = Find-SteamGame
+    if ($found) {
+        Write-Host "Found Cosmoteer $(Get-GameVersion $found) in Steam: $found"
         return $found
     }
 
-    $default = Find-SteamGame
+    Write-Host ""
+    Write-Host "Couldn't find Cosmoteer in Steam. Paste the path of the game's Bin folder, for example D:\Games\Cosmoteer\Bin"
     while ($true) {
-        Write-Host ""
-        if ($default) {
-            Write-Host "Found Cosmoteer in $default"
-            $answer = Read-Host "Press Enter to copy it for the server, or paste another path"
-            if (!$answer.Trim()) { return $default }
-        }
-        else {
-            Write-Host "Where is Cosmoteer? Paste the game folder, or drag Cosmoteer.exe into this window."
-            $answer = Read-Host "Path"
-        }
-        $found = Resolve-Game $answer
+        $found = Resolve-Game (Read-Host "Bin folder")
         if ($found) { return $found }
-        Write-Host "That isn't a Cosmoteer installation (no Bin\Cosmoteer.dll and Data folder)." -ForegroundColor Yellow
+        Write-Host "That isn't Cosmoteer's Bin folder: it needs Cosmoteer.dll in it, and a Data folder next to it." -ForegroundColor Yellow
     }
+}
+
+# Returns Steam's copy if it's another version than the server's, and the server should switch to it.
+function Find-GameUpdate($mod) {
+    try { $steam = Find-SteamGame }
+    catch { Write-Warning $_; return }
+    if (!$steam) { return }
+
+    $current = Get-GameVersion $ServerGame
+    $new = Get-GameVersion $steam
+    if (!$new -or $new -eq $current) { return }
+    if ((Get-SupportedVersions $mod) -notcontains $new) {
+        Write-Warning "Steam has Cosmoteer $new, which this server doesn't support yet. Keeping $current."
+        return
+    }
+    Write-Host ""
+    Write-Host "The server has Cosmoteer $current and Steam has $new. Players can only join with the server's version."
+    if ((Read-Host "Press Enter to switch the server to $new, or type n to keep $current").Trim() -notmatch '^n') { $steam }
 }
 
 # The server runs its own copy, so its mod and files never show up in the game people play.
-function Install-Game {
-    $installed = (Test-Path -LiteralPath "$ServerGame\Bin\Cosmoteer.dll") -and (Test-Path -LiteralPath "$ServerGame\Data")
-    if ($installed -and !$Game) {
-        Write-Host "Using the server's game copy in $ServerGame"
-        return
+function Install-Game($mod) {
+    if ($Game) {
+        $source = Resolve-Game $Game
+        if (!$source) { throw "No Cosmoteer installation at $Game." }
     }
-    $source = Select-Game
+    elseif ((Test-Path -LiteralPath "$ServerGame\Bin\Cosmoteer.dll") -and (Test-Path -LiteralPath "$ServerGame\Data")) {
+        $source = Find-GameUpdate $mod
+        if (!$source) {
+            Write-Host "Using the server's game copy, Cosmoteer $(Get-GameVersion $ServerGame)."
+            return
+        }
+    }
+    else { $source = Select-Game }
     if ($source -eq $ServerGame) { return }
 
-    # A first copy gets its real name only once complete, so an interrupted one is resumed instead of used.
+    if (Get-Process Cosmoteer -ErrorAction SilentlyContinue | Where-Object { "$($_.Path)".StartsWith("$ServerGame\", "OrdinalIgnoreCase") }) {
+        throw "Stop the server, then run the installer again."
+    }
+    # The copy gets its real name only once complete, so an interrupted one is resumed instead of used.
     # Cache entries depend on the full path, so the old ones would be useless here.
-    $target = if ($installed) { $ServerGame } else { "$ServerGame.part" }
     Write-Host "Copying the game from $source (about 2 GB)..."
-    robocopy $source $target /E /MT:8 /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD $Root "$source\Caches" "$source\Standard Mods\CosmoteerServer" "$source\Standard Mods\Campaign Server" | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "Couldn't copy the game (robocopy error $LASTEXITCODE). Check the free disk space and that the server is stopped." }
-    if (!$installed) { [IO.Directory]::Move($target, $ServerGame) }
+    robocopy $source "$ServerGame.part" /MIR /MT:8 /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD $Root "$source\Caches" "$source\Standard Mods\CosmoteerServer" "$source\Standard Mods\Campaign Server" | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Couldn't copy the game (robocopy error $LASTEXITCODE). Check the free disk space." }
+    Switch-Folder "$ServerGame.part" $ServerGame
 }
 
 function Test-GameVersion($mod) {
-    $dll = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$ServerGame\Bin\Cosmoteer.dll"))
-    $match = [regex]::Match($dll, '((?:[0-9a-z.]\0){5,12})_\0s\0t\0e\0a\0m\0')
-    if (!$match.Success) { return }
-    $version = $match.Groups[1].Value.Replace("`0", "")
-    $supported = [regex]::Match((Get-Content -LiteralPath "$mod\mod.rules" -Raw), 'CompatibleGameVersions\s*=\s*\[([^\]]*)\]').Groups[1].Value
-    if ($supported -notmatch "`"$([regex]::Escape($version))`"") {
-        Write-Warning "Your game is $version, but this server mod was built for $supported. It may not start."
+    $version = Get-GameVersion $ServerGame
+    $supported = Get-SupportedVersions $mod
+    if ($version -and $supported -notcontains $version) {
+        Write-Warning "Your game is $version, but this server was made for $($supported -join ', '). It may not start."
     }
 }
 
 try {
     Read-Config
-    Install-Game
     $mod = Install-Server
+    Install-Game $mod
     Remove-OldFiles $mod
     Test-GameVersion $mod
     New-Item -ItemType Directory -Force "$Root\CosmoteerData" | Out-Null

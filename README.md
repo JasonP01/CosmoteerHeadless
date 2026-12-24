@@ -1,3 +1,5 @@
+Disclaimer: This project was Assisted by Claude, all outputs were human reviewed
+
 # Cosmoteer Server
 
 Runs Cosmoteer as a campaign co-op server on Windows. It opens a LAN lobby on start and is controlled from its console window or the game chat. Players don't need to install anything.

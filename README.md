@@ -2,7 +2,7 @@
 
 Runs Cosmoteer as a campaign co-op server on Windows. It opens a LAN lobby on start and is controlled from its console window or the game chat. Players don't need to install anything.
 
-Built for Cosmoteer **0.30.4c**. You need your own copy of the game; no game files are included here.
+Works with Cosmoteer **0.30.5a**, **0.30.4c** and **0.30.3d**. Everyone in a round needs the same version. You need your own copy of the game; no game files are included here.
 
 ## Why use it
 
@@ -24,17 +24,17 @@ Players on the normal game and the server stayed in sync in every test.
 - **It needs a decent PC.** Waiting in the lobby, it uses about one CPU core and 2.6 GB of memory, and more in a big round.
 - **Saving a big campaign still stops the round** for a few seconds.
 - **Big explosions still slow the game down.**
-- **It's built for one version of the game.** After a Cosmoteer update it may not work until there's a new release.
+- **It only supports the game versions above.** After a Cosmoteer update it may not work until there's a new release.
 - **Windows only.**
 
 ## Install
 
-You need 64-bit Windows 10 or 11, Cosmoteer 0.30.4c and about 3 GB of free space. You don't need .NET or a mod loader.
+You need 64-bit Windows 10 or 11, one of the Cosmoteer versions above and about 3 GB of free space. You don't need .NET or a mod loader.
 
 1. Download `CosmoteerServer.zip` from the [latest release](../../releases/latest).
 2. Right-click the zip, choose **Extract All…** and pick a new folder for the server, such as `C:\CosmoteerServer`. Don't use your Cosmoteer folder.
 3. Open that folder and double-click `install.bat`. If Windows shows a blue "Windows protected your PC" window, click **More info → Run anyway**.
-4. It shows where it found Cosmoteer. Press Enter to use that, or paste the path of your game folder. It then makes a separate copy of the game for the server (about 2 GB).
+4. It finds Cosmoteer through Steam by itself. If it can't, paste the path of the game's `Bin` folder when it asks. It then makes a separate copy of the game for the server (about 2 GB).
 5. When it says `Installed in …`, press any key to close it.
 
 ## Start the server
@@ -42,8 +42,9 @@ You need 64-bit Windows 10 or 11, Cosmoteer 0.30.4c and about 3 GB of free space
 1. Double-click `run-server.bat`. If Windows Firewall asks, click **Allow**, or nobody else can join.
 2. Wait for `LAN lobby open`. The first start builds a cache and can take 5 minutes or more; later ones take about half a minute.
 3. Join it from the game (see below) and set your player to ready.
-4. Type `play` in the server's console window and press Enter.
-5. When you're done, type `stop`. It saves and closes the server. Closing the window yourself skips the save.
+4. For a new campaign, type `settings ship "ship name"` in the server's console window to pick the starting ship. To continue a save, see [below](#use-an-existing-save).
+5. Type `play` and press Enter.
+6. When you're done, type `stop`. It saves and closes the server. Closing the window yourself skips the save.
 
 The server has no game window, only the console.
 
@@ -60,7 +61,7 @@ cd "C:\CosmoteerServer"
 | Command | What it does |
 | --- | --- |
 | `.\install.bat` | Install or update the server |
-| `.\install.bat -Game "C:\path\to\Cosmoteer"` | Same, with the game folder given; also refreshes the server's copy of the game |
+| `.\install.bat -Game "C:\path\to\Cosmoteer"` | Same, but copy the game from this folder instead of Steam |
 | `.\run-server.bat` | Start the server |
 | `.\run-server.bat -ShowWindow` | Start it with the game window visible too |
 
@@ -76,6 +77,8 @@ Players use the normal game and don't install anything. Start the server before 
 1. In your normal game's save folder, `%USERPROFILE%\Saved Games\Cosmoteer\<number>\Saved Games`, copy the `.savedgame` file.
 2. Paste it into `CosmoteerData\Saved Games` in the server's folder.
 3. In the server's lobby, type `listsaves`, then `loadsave <number>`. Once everyone is ready, type `play`.
+
+If the save uses mods the server doesn't have, `loadsave` names them and stops. Add them first (see below); `loadsave <number> force` tries anyway, but the server may crash.
 
 ## Use mods
 
@@ -95,12 +98,15 @@ Every player needs the same gameplay mods as the server. Mods that bring their o
 
 4. Start the server again.
 
+If the server closes while starting after a Cosmoteer update, a mod may be out of date. Get its newest version, or take it off the list.
+
 ## Update
 
 Type `stop` in the server, then run `install.bat` again. Your saves and settings stay.
 
-- **After a Cosmoteer update**, wait for a server release that supports it, then run `.\install.bat -Game "C:\path\to\Cosmoteer"` so the server's copy of the game is updated too.
-- **Coming from v0.2 or older**, Windows Firewall asks once more, because the server now starts the game directly. Run `install.bat` a second time to remove the old loader files.
+- **After a Cosmoteer update**, let Steam finish, then run `install.bat`. If this server supports the new version, it offers to switch the server's copy of the game to it. Saves from an older version still load, but once saved in the newer one they can't go back.
+- **Coming from v0.3 or older**, run `install.bat` twice: the first run gets the new installer, the second one updates the game.
+- **Coming from v0.2 or older**, Windows Firewall asks once more, because the server now starts the game directly. The second `install.bat` run also removes the old loader files.
 
 ## Commands
 
@@ -131,7 +137,7 @@ To make a player an admin, have them type `!claim <code>` in the game chat, with
 
 ## Build
 
-Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
+Install the .NET 10 SDK, run `install.bat` once so there's a copy of the game to build against, then run `build.bat`. `dist\CosmoteerServer.zip` is the file for a release. Build releases against 0.30.3d (`dotnet build -c Release -p:GameDir="C:\path\to\0.30.3d"`): that gives a .NET 9 DLL, which runs on all supported versions. It includes [Harmony](https://github.com/pardeike/Harmony) (MIT licence), the library that lets the server change how the game works while it runs.
 
 The files in `Optimisations` are also available as a separate mod for players, [Cosmoteer Optimisations](https://github.com/JasonP01/CosmoteerOptimisations). To shrink a big campaign save, there's [Cosmoteer Save Trimmer](https://github.com/JasonP01/CosmoteerSaveTrimmer). The server doesn't need either of them.
 

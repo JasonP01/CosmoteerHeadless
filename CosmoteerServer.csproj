@@ -1,11 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The server's game copy, made by install.bat. -->
     <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProjectDirectory)\Cosmoteer</GameDir>
+    <!-- 0.30.3 runs on .NET 9 and later versions on .NET 10. Releases are built with 0.30.3's files, because only a .NET 9 DLL runs on both. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <GameRuntime>$(GameDir)\Bin\Cosmoteer.runtimeconfig.json</GameRuntime>
+    <TargetFramework Condition="Exists('$(GameRuntime)') And $([System.IO.File]::ReadAllText('$(GameRuntime)').Contains('net9.0'))">net9.0-windows</TargetFramework>
     <ReleaseFiles>$(MSBuildProjectDirectory)\obj\package</ReleaseFiles>
   </PropertyGroup>
 
@@ -26,7 +29,7 @@
   <Target Name="Package" AfterTargets="Build">
     <RemoveDir Directories="$(ReleaseFiles)" />
     <ItemGroup>
-      <ServerFile Include="$(TargetPath);mod.rules;$(PkgLib_Harmony)\lib\net10.0\0Harmony.dll" />
+      <ServerFile Include="$(TargetPath);mod.rules;$(PkgLib_Harmony)\lib\$(TargetFramework.Replace('-windows', ''))\0Harmony.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(ServerFile)" DestinationFolder="dist\CosmoteerServer" />
     <Copy SourceFiles="@(ServerFile)" DestinationFolder="$(ReleaseFiles)\CosmoteerServer" />

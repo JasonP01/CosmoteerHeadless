@@ -1,5 +1,5 @@
 ID = pt.cosmoteer_server
 Name = "Cosmoteer Server"
-Version = 0.3
-CompatibleGameVersions = ["0.30.4c"]
+Version = 0.4
+CompatibleGameVersions = ["0.30.3d", "0.30.4c", "0.30.5a"]
 ModifiesGameplay = false

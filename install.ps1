@@ -1,5 +1,5 @@
 # Installs or updates the server. Started by install.bat. In order, it:
-#   1. looks for a new version on GitHub, and continues with that version's installer if there is one
+#   1. looks for a new version on GitHub, and lets that version's installer do the rest if there is one
 #   2. installs the server mod
 #   3. finds Cosmoteer through Steam, or asks for its Bin folder
 #   4. copies the game into the Cosmoteer folder next to this script, for the server alone
@@ -112,22 +112,17 @@ function Get-Update($local) {
     }
 }
 
-# A new version may install differently, so its own installer has to do it. install.bat only starts this script and
-# has to stay as it is: Windows reads a .bat while running it, and would continue in the middle of a new one.
-function Update-Installer($update) {
-    $new = "$($update.Files)\install.ps1"
-    if ([IO.File]::ReadAllText($new) -ceq [IO.File]::ReadAllText("$Root\install.ps1")) { return $false }
-    Write-Host "Updating the installer to $($update.Version)..."
-    Copy-Item -LiteralPath $new $Root -Force
-    $true
+# A new version may install differently, so its own installer has to do it. It runs next to this one, and takes this
+# one's place as the very last step. If it fails, this one stays and tries again next time.
+# install.bat only starts install.ps1 and has to stay as it is: Windows reads a .bat while running it.
+function Test-NewInstaller($update) {
+    $update -and [IO.File]::ReadAllText("$($update.Files)\install.ps1") -cne [IO.File]::ReadAllText($PSCommandPath)
 }
 
 function Install-Server($local, $update) {
     if ($update) {
         Switch-Folder "$($update.Files)\CosmoteerServer" "$Root\CosmoteerServer"
         Copy-Item -LiteralPath "$($update.Files)\run-server.ps1", "$($update.Files)\run-server.bat" $Root -Force
-        $Config.ServerVersion = $update.Version
-        Save-Config
         return "$Root\CosmoteerServer"
     }
     if (!$local) { throw "The CosmoteerServer folder is missing. Extract the whole zip, then run install.bat from there." }
@@ -248,15 +243,28 @@ try {
     Read-Config
     $local = Find-LocalServer
     $update = Get-Update $local
-    if ($update -and (Update-Installer $update)) {
-        & "$Root\install.ps1" @PSBoundParameters
-        exit $LASTEXITCODE
+    if (Test-NewInstaller $update) {
+        Write-Host "Continuing with the $($update.Version) installer..."
+        $next = "$Root\install.new.ps1"
+        Copy-Item -LiteralPath "$($update.Files)\install.ps1" $next -Force
+        try {
+            & $next @PSBoundParameters
+            $result = $LASTEXITCODE
+            if ($result -eq 0) { [IO.File]::Replace($next, $PSCommandPath, [NullString]::Value) }
+        }
+        finally { if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next } }
+        exit $result
     }
     $mod = Install-Server $local $update
     Install-Game $mod
     Remove-OldFiles $mod
     Test-GameVersion $mod
     New-Item -ItemType Directory -Force "$Root\CosmoteerData" | Out-Null
+    # Only now, so that an update that failed halfway starts over.
+    if ($update) {
+        $Config.ServerVersion = $update.Version
+        Save-Config
+    }
 
     Write-Host ""
     Write-Host "Installed in $Root" -ForegroundColor Green
